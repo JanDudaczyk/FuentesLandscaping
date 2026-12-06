@@ -25,6 +25,26 @@
         grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
         gap: 1rem;
     }
+    .success {
+        background: #e3f3e5;
+        color: #1d4d24;
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
+    }
+    .error {
+        background: #fde8ea;
+        color: #b00020;
+        padding: 0.75rem 1rem;
+        border-radius: 4px;
+    }
+    textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0.5rem;
+        border: 1px solid #bbb;
+        border-radius: 4px;
+        font: inherit;
+    }
     .service-card {
         background: #eef5ee;
         border-radius: 6px;
@@ -38,7 +58,7 @@
     <section class="hero">
         <h2>Lawn care, landscaping, and snow removal</h2>
         <p>Reliable, friendly service for homes and businesses. Call us today for a free estimate.</p>
-        <p><a class="button-link" href="#contact">Contact Us</a></p>
+        <p><a class="button-link" href="#book">Book a Service</a></p>
     </section>
 
     <section aria-labelledby="services-heading">
@@ -57,6 +77,63 @@
                 <p>Prompt plowing and salting so your driveways and walkways stay safe all winter.</p>
             </div>
         </div>
+    </section>
+
+    <section id="book" aria-labelledby="book-heading">
+        <h2 id="book-heading">Book a Service</h2>
+
+        {% if booked %}
+            <p class="success">Thanks! Your request was sent. We'll call or email you to confirm.</p>
+        {% endif %}
+        {% if booking_error %}
+            <p class="error">{{ booking_error }}</p>
+        {% endif %}
+
+        <form action="{{ url_for('book') }}" method="POST" class="form-grid">
+            <div>
+                <label for="book-name">Your Name</label>
+                <input type="text" id="book-name" name="name" required
+                       value="{{ form.name if form else '' }}">
+            </div>
+            <div>
+                <label for="book-phone">Phone</label>
+                <input type="tel" id="book-phone" name="phone"
+                       value="{{ form.phone if form else '' }}">
+            </div>
+            <div>
+                <label for="book-email">Email</label>
+                <input type="email" id="book-email" name="email"
+                       value="{{ form.email if form else '' }}">
+            </div>
+            <div>
+                <label for="book-address">Address</label>
+                <input type="text" id="book-address" name="address"
+                       value="{{ form.address if form else '' }}">
+            </div>
+            <div>
+                <label for="book-service">Service</label>
+                <select id="book-service" name="service" required>
+                    <option value="">Select Service</option>
+                    {% for option in ["Lawn Care", "Landscaping", "Snow Removal", "Other"] %}
+                        <option value="{{ option }}"
+                            {% if form and form.service == option %}selected{% endif %}>{{ option }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="book-date">Preferred Date</label>
+                <input type="date" id="book-date" name="preferred_date"
+                       value="{{ form.preferred_date if form else '' }}">
+            </div>
+            <div style="grid-column: 1 / -1;">
+                <label for="book-notes">Details (optional)</label>
+                <textarea id="book-notes" name="notes" rows="3">{{ form.notes if form else '' }}</textarea>
+            </div>
+            <div class="form-actions">
+                <button type="submit">Request Booking</button>
+            </div>
+        </form>
+        <p class="muted">Please give a phone number or an email so we can reach you.</p>
     </section>
 
     <section id="contact" aria-labelledby="contact-heading">
