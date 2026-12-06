@@ -1,3 +1,4 @@
+import os
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, session
@@ -6,8 +7,21 @@ from extensions import db, migrate
 app = Flask(__name__)
 
 # Configuration
-app.config["SECRET_KEY"] = "change-this-to-a-long-random-string"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///landscaping.db"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-to-a-long-random-string")
+
+# Use DATABASE_URL (e.g. a Neon/Vercel Postgres database) when it is set.
+# Locally, fall back to a SQLite file. On Vercel the project folder is
+# read-only, so SQLite there has to live in /tmp (and is wiped regularly).
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+elif os.environ.get("VERCEL"):
+    database_url = "sqlite:////tmp/landscaping.db"
+else:
+    database_url = "sqlite:///landscaping.db"
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 # Initialize extensions
@@ -16,6 +30,26 @@ migrate.init_app(app, db)
 
 # Import models after db is initialized
 from models import Client, User
+
+
+def ensure_admin():
+    """Create the admin account if it does not exist yet."""
+    username = os.environ.get("ADMIN_USERNAME", "Admin")
+    if User.query.filter_by(username=username).first():
+        return False
+    user = User(username=username)
+    user.set_password(os.environ.get("ADMIN_PASSWORD", "Admin123"))
+    db.session.add(user)
+    db.session.commit()
+    return True
+
+
+# On Vercel there is no terminal to run migrations or create-admin,
+# so create the tables and the admin account when the app starts.
+if os.environ.get("VERCEL"):
+    with app.app_context():
+        db.create_all()
+        ensure_admin()
 
 
 def login_required(view):
@@ -111,15 +145,11 @@ def delete_client(client_id):
 # Command: flask create-admin
 @app.cli.command("create-admin")
 def create_admin():
-    """Create the admin account (Admin / Admin123)."""
-    if User.query.filter_by(username="Admin").first():
+    """Create the admin account (Admin / Admin123 unless ADMIN_* env vars are set)."""
+    if ensure_admin():
+        print("Admin account created.")
+    else:
         print("Admin account already exists.")
-        return
-    user = User(username="Admin")
-    user.set_password("Admin123")
-    db.session.add(user)
-    db.session.commit()
-    print("Admin account created.")
 
 
 if __name__ == "__main__":
