@@ -1,4 +1,5 @@
 import os
+from datetime import date
 from functools import wraps
 
 from flask import Flask, render_template, request, redirect, url_for, session
@@ -32,7 +33,7 @@ db.init_app(app)
 migrate.init_app(app, db)
 
 # Import models after db is initialized
-from models import Client, User
+from models import Booking, Client, User
 
 
 def ensure_admin():
@@ -68,7 +69,43 @@ def login_required(view):
 
 @app.route('/', methods=['GET'])
 def home():
-    return render_template('index.html')
+    booked = request.args.get('booked') == '1'
+    return render_template('index.html', booked=booked)
+
+
+@app.route('/book', methods=['POST'])
+def book():
+    name = request.form.get('name', '').strip()
+    phone = request.form.get('phone', '').strip()
+    email = request.form.get('email', '').strip()
+    service = request.form.get('service', '')
+
+    # A booking needs a name, a service, and a way to contact the customer.
+    if not name or not service or not (phone or email):
+        error = "Please enter your name, pick a service, and give a phone number or email."
+        return render_template('index.html', booking_error=error, form=request.form), 400
+
+    # The date box sends text like "2026-12-20"; turn it into a real date.
+    preferred_date = None
+    date_text = request.form.get('preferred_date', '')
+    if date_text:
+        try:
+            preferred_date = date.fromisoformat(date_text)
+        except ValueError:
+            preferred_date = None
+
+    booking = Booking(
+        name=name,
+        phone=phone,
+        email=email,
+        address=request.form.get('address', '').strip(),
+        service=service,
+        preferred_date=preferred_date,
+        notes=request.form.get('notes', '').strip(),
+    )
+    db.session.add(booking)
+    db.session.commit()
+    return redirect(url_for('home', booked=1) + '#book')
 
 
 @app.route('/login', methods=['GET', 'POST'])
@@ -99,7 +136,10 @@ def logout():
 def dashboard():
     clients = Client.query.all()
     active_clients = Client.query.filter_by(status="Active").count()
-    return render_template('dashboard.html', clients=clients, active_clients=active_clients)
+    bookings = Booking.query.order_by(Booking.created_at.desc()).all()
+    new_bookings = Booking.query.filter_by(status="New").count()
+    return render_template('dashboard.html', clients=clients, active_clients=active_clients,
+                           bookings=bookings, new_bookings=new_bookings)
 
 
 @app.route('/add-client', methods=['POST'])
@@ -143,6 +183,24 @@ def delete_client(client_id):
     db.session.delete(client)
     db.session.commit()
     return redirect(url_for('dashboard'))
+
+
+@app.route('/update-booking/<int:booking_id>', methods=['POST'])
+@login_required
+def update_booking(booking_id):
+    booking = db.get_or_404(Booking, booking_id)
+    booking.status = request.form.get('status', booking.status)
+    db.session.commit()
+    return redirect(url_for('dashboard') + '#bookings-heading')
+
+
+@app.route('/delete-booking/<int:booking_id>', methods=['POST'])
+@login_required
+def delete_booking(booking_id):
+    booking = db.get_or_404(Booking, booking_id)
+    db.session.delete(booking)
+    db.session.commit()
+    return redirect(url_for('dashboard') + '#bookings-heading')
 
 
 # Command: flask create-admin

@@ -16,6 +16,10 @@
                 <div class="stat-label">Active Clients</div>
                 <div class="stat-value">{{ active_clients }}</div>
             </div>
+            <div class="stat">
+                <div class="stat-label">New Booking Requests</div>
+                <div class="stat-value">{{ new_bookings }}</div>
+            </div>
         </div>
     </section>
 
@@ -109,10 +113,64 @@
         </form>
     </section>
 
-    <!-- Upcoming Jobs -->
-    <section aria-labelledby="jobs-heading">
-        <h2 id="jobs-heading">Upcoming Jobs</h2>
-        <p class="muted">Job scheduling coming soon.</p>
+    <!-- Booking Requests -->
+    <section aria-labelledby="bookings-heading">
+        <h2 id="bookings-heading">Booking Requests</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Received</th>
+                        <th>Name</th>
+                        <th>Contact</th>
+                        <th>Address</th>
+                        <th>Service</th>
+                        <th>Preferred Date</th>
+                        <th>Details</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                    <tr>
+                        <td>{{ booking.created_at.strftime('%b %d, %Y') if booking.created_at else "" }}</td>
+                        <td>{{ booking.name }}</td>
+                        <td>
+                            {{ booking.phone or "" }}
+                            {% if booking.phone and booking.email %}<br>{% endif %}
+                            {{ booking.email or "" }}
+                        </td>
+                        <td>{{ booking.address or "N/A" }}</td>
+                        <td>{{ booking.service }}</td>
+                        <td>{{ booking.preferred_date.strftime('%b %d, %Y') if booking.preferred_date else "Any" }}</td>
+                        <td>{{ booking.notes or "" }}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('update_booking', booking_id=booking.id) }}">
+                                <select name="status" onchange="this.form.submit()">
+                                    {% for option in ["New", "Scheduled", "Done", "Declined"] %}
+                                        <option value="{{ option }}"
+                                            {% if booking.status == option %}selected{% endif %}>{{ option }}</option>
+                                    {% endfor %}
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('delete_booking', booking_id=booking.id) }}"
+                                  onsubmit="return confirm('Delete this booking request? This cannot be undone.');">
+                                <button type="submit" style="background: #b00020;">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="muted">No booking requests yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </section>
 
 {% endblock %}
