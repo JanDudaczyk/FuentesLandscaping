@@ -14,8 +14,11 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-to-a-long-r
 # read-only, so SQLite there has to live in /tmp (and is wiped regularly).
 database_url = os.environ.get("DATABASE_URL")
 if database_url:
-    if database_url.startswith("postgres://"):
-        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    # Use the psycopg (version 3) driver for Postgres.
+    for prefix in ("postgres://", "postgresql://"):
+        if database_url.startswith(prefix):
+            database_url = "postgresql+psycopg://" + database_url[len(prefix):]
+            break
 elif os.environ.get("VERCEL"):
     database_url = "sqlite:////tmp/landscaping.db"
 else:
