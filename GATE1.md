@@ -1,0 +1,3 @@
+1. **Book a service (customer):** A visitor fills out the "Book a Service" form on the home page. The request is saved to the database and they see a confirmation message.
+2. **Manage booking requests (owner):** The owner logs in and sees all booking requests on the dashboard. They can change a request's status (New, Scheduled, Done, Declined) or delete it.
+3. **Manage clients (owner):** The owner can add a new client, edit a client's details, or delete a client from the dashboard.

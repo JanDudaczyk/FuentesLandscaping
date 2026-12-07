@@ -1,0 +1,49 @@
+# Fuentes Landscaping
+
+## About
+**Client:** Jose Ortiz, Fuentes Landscaping
+**Problem:** Our client has no digital presence. Customers need an easy way to see his services and book him, and he needs one place to keep track of clients and booking requests.
+**What it does:** Customers can see the services and request a booking from the home page. The owner logs in to a dashboard to manage booking requests and clients.
+
+**Live site:** https://fuenteslandscaping.vercel.app
+
+## Team
+- Jan Dudaczyk
+- Taishi
+- Axel
+
+## Stack
+- Python + Flask
+- Flask-SQLAlchemy and Flask-Migrate (database and migrations)
+- SQLite when running locally, Postgres (Neon) on the live site
+- HTML/CSS with Jinja templates
+- Hosted on Vercel
+
+## Run it locally
+You need Python 3.10 or newer.
+
+1. Clone the repo and open the folder:
+   ```bash
+   git clone https://github.com/JanDudaczyk/FuentesLandscaping.git
+   cd FuentesLandscaping
+   ```
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv .venv
+   .venv\Scripts\activate        # Windows
+   source .venv/bin/activate     # Mac/Linux
+   ```
+3. Install the requirements:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. Create the database and the admin account:
+   ```bash
+   flask db upgrade
+   flask create-admin
+   ```
+5. Start the app:
+   ```bash
+   flask run
+   ```
+6. Open http://127.0.0.1:5000 and log in with **Admin / Admin123** to see the dashboard.
